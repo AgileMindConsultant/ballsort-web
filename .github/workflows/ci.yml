@@ -1,0 +1,28 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Required pages and content exist
+        run: |
+          test -f index.html
+          test -f privacy/index.html
+          grep -q 'info@agilemindconsulting.com' privacy/index.html
+          grep -q 'Effective date' privacy/index.html
+      - name: Validate HTML
+        run: |
+          pip install --quiet html5lib
+          python - <<'PY'
+          import html5lib, sys
+          for f in ("index.html", "privacy/index.html"):
+              p = html5lib.HTMLParser(strict=True)
+              try:
+                  p.parse(open(f, encoding="utf-8"))
+              except Exception as e:
+                  print(f, e); sys.exit(1)
+          PY
